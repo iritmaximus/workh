@@ -113,16 +113,16 @@ test.describe('start–end ranges', () => {
     return row;
   }
 
-  test('subtracts the default 30 min break', async ({ page, user }) => {
+  test('defaults to no break', async ({ page, user }) => {
     await page.goto('/');
     const row = await setRange(page, MONDAY, '08:00', '16:00');
-    await expect(row.locator('.day-figures')).toContainText('7:30');
+    await expect(row.locator('.day-figures')).toContainText('8:00');
     await saved(page);
     expect((await fetchData(page.request)).entries[MONDAY]).toEqual({
       mode: 'range',
       start: '08:00',
       end: '16:00',
-      breakMin: 30,
+      breakMin: 0,
     });
     void user;
   });

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { Entry } from '../../shared/types';
 import { formatHM } from '../calc';
 import { DurationInput } from './DurationInput';
@@ -23,12 +24,34 @@ function emptyEntry(mode: Entry['mode']): Entry | undefined {
     case 'total':
       return undefined;
     case 'range':
-      return { mode: 'range', start: '', end: '', breakMin: 30 };
+      return { mode: 'range', start: '', end: '', breakMin: 0 };
     case 'off':
       return { mode: 'off', note: '' };
     case 'vacation':
       return { mode: 'vacation', note: '' };
   }
+}
+
+// Keeps the typed text locally so the field can be emptied; an empty field counts as 0.
+function BreakInput({ value, onChange }: { value: number; onChange: (minutes: number) => void }) {
+  const [draft, setDraft] = useState(String(value));
+  // Follow outside changes (e.g. sync from another device) without clobbering an empty field.
+  if ((Number(draft) || 0) !== value) setDraft(String(value));
+
+  return (
+    <input
+      type="number"
+      min={0}
+      step={5}
+      className="break"
+      placeholder="0"
+      value={draft}
+      onChange={(e) => {
+        setDraft(e.target.value);
+        onChange(Math.max(0, Number(e.target.value) || 0));
+      }}
+    />
+  );
 }
 
 export function DayRow({ date, entry, worked, target, isToday, onChange }: Props) {
@@ -89,14 +112,7 @@ export function DayRow({ date, entry, worked, target, isToday, onChange }: Props
             />
             <label>
               break
-              <input
-                type="number"
-                min={0}
-                step={5}
-                className="break"
-                value={entry.breakMin}
-                onChange={(e) => onChange({ ...entry, breakMin: Math.max(0, Number(e.target.value) || 0) })}
-              />
+              <BreakInput value={entry.breakMin} onChange={(breakMin) => onChange({ ...entry, breakMin })} />
               min
             </label>
           </span>

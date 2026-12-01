@@ -130,10 +130,31 @@ describe('tracking hours', () => {
     await user.type(within(row).getByLabelText('Start'), '08:00');
     await user.type(within(row).getByLabelText('End'), '16:00');
 
-    expect(within(row).getByText('7:30')).toBeInTheDocument(); // 8 h − 30 min default break
+    expect(within(row).getByText('8:00')).toBeInTheDocument(); // default break is 0
     await waitFor(() =>
-      expect(state.data.entries['2026-10-07']).toEqual({ mode: 'range', start: '08:00', end: '16:00', breakMin: 30 }),
+      expect(state.data.entries['2026-10-07']).toEqual({ mode: 'range', start: '08:00', end: '16:00', breakMin: 0 }),
     );
+  });
+
+  it('lets the break field be emptied, counting it as 0', async () => {
+    const { state } = installFakeApi({ data: data(), loggedIn: true });
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByRole('heading', { name: /Week 41/ });
+
+    const wed = screen.getByRole('group', { name: 'Input mode for 2026-10-07' });
+    await user.click(within(wed).getByRole('button', { name: 'Start–End' }));
+    const row = wed.closest('.day') as HTMLElement;
+    await user.type(within(row).getByLabelText('Start'), '08:00');
+    await user.type(within(row).getByLabelText('End'), '16:00');
+    const brk = within(row).getByRole('spinbutton');
+    await user.clear(brk);
+    expect(brk).toHaveValue(null);
+    await user.type(brk, '45');
+    expect(brk).toHaveValue(45);
+    await user.clear(brk);
+    expect(brk).toHaveValue(null);
+    await waitFor(() => expect(state.data.entries['2026-10-07']).toMatchObject({ breakMin: 0 }));
   });
 
   it('gives an off day no target', async () => {
