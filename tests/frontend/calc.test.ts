@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Data } from '../../shared/types';
 import {
   dayTarget,
+  dayWorked,
   formatDuration,
   formatHM,
   history,
@@ -79,6 +80,26 @@ describe('rangeMinutes', () => {
     expect(rangeMinutes('08:00', '16:00', 30)).toBe(450);
     expect(rangeMinutes('22:00', '02:00', 0)).toBe(240);
     expect(rangeMinutes('', '16:00', 0)).toBe(0);
+  });
+
+  it('adds up extra periods and takes the break off the total', () => {
+    expect(rangeMinutes('08:00', '12:00', 30, [{ start: '16:00', end: '18:00' }])).toBe(330);
+    expect(rangeMinutes('08:00', '12:00', 0, [{ start: '23:00', end: '01:00' }])).toBe(360);
+    // An unfinished period counts as nothing yet.
+    expect(rangeMinutes('08:00', '12:00', 0, [{ start: '16:00', end: '' }])).toBe(240);
+    expect(rangeMinutes('09:00', '10:00', 200, [{ start: '11:00', end: '12:00' }])).toBe(0);
+  });
+
+  it('is what dayWorked gives for a range entry', () => {
+    expect(
+      dayWorked({
+        mode: 'range',
+        start: '08:00',
+        end: '12:00',
+        breakMin: 30,
+        extra: [{ start: '16:00', end: '18:00' }],
+      }),
+    ).toBe(330);
   });
 });
 

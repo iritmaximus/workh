@@ -141,6 +141,55 @@ test.describe('start–end ranges', () => {
     void user;
   });
 
+  test('a later period can be added to the same day, and removed again', async ({ page, user }) => {
+    await page.goto('/');
+    const row = await setRange(page, MONDAY, '08:00', '12:00', '30');
+    await expect(row.locator('.day-figures')).toContainText('3:30');
+
+    await row.getByRole('button', { name: `Add a period on ${MONDAY}` }).click();
+    await row.getByLabel('Start of period 2').fill('16:00');
+    await row.getByLabel('End of period 2').fill('18:00');
+    await expect(row.locator('.day-figures')).toContainText('5:30');
+    await saved(page);
+    expect((await fetchData(page.request)).entries[MONDAY]).toEqual({
+      mode: 'range',
+      start: '08:00',
+      end: '12:00',
+      breakMin: 30,
+      extra: [{ start: '16:00', end: '18:00' }],
+    });
+
+    await page.reload();
+    await expect(dayRow(page, MONDAY).getByLabel('End of period 2')).toHaveValue('18:00');
+
+    await dayRow(page, MONDAY).getByRole('button', { name: 'Remove period 2' }).click();
+    await expect(dayRow(page, MONDAY).locator('.day-figures')).toContainText('3:30');
+    await saved(page);
+    expect((await fetchData(page.request)).entries[MONDAY]).toEqual({
+      mode: 'range',
+      start: '08:00',
+      end: '12:00',
+      breakMin: 30,
+    });
+    void user;
+  });
+
+  test('clicking an empty time fills in the current time, but never overwrites one', async ({ page, user }) => {
+    await page.goto('/');
+    const row = dayRow(page, MONDAY);
+    await row.getByRole('button', { name: 'Start–End' }).click();
+    await row.getByLabel('Start').fill('08:00');
+    await row.getByLabel('Start').click();
+    await expect(row.getByLabel('Start')).toHaveValue('08:00');
+    await row.getByLabel('End').click();
+    await expect(row.getByLabel('End')).toHaveValue('12:00'); // the frozen clock
+
+    await row.getByRole('button', { name: `Add a period on ${MONDAY}` }).click();
+    await row.getByLabel('Start of period 2').click();
+    await expect(row.getByLabel('Start of period 2')).toHaveValue('12:00');
+    void user;
+  });
+
   test('only a start time counts as nothing yet', async ({ page, user }) => {
     await page.goto('/');
     const row = dayRow(page, MONDAY);

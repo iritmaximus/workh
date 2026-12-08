@@ -18,9 +18,19 @@ export interface WorkloadPeriod {
   percent: number;
 }
 
+/** One start–end period of a day; "" while not filled in yet. */
+export interface Period {
+  start: string;
+  end: string;
+}
+
+/** Most periods one day may have, the first (start/end) included. */
+export const MAX_PERIODS = 10;
+
 export type Entry =
   | { mode: 'total'; minutes: number }
-  | { mode: 'range'; start: string; end: string; breakMin: number }
+  /** start/end is the first period; `extra` holds any later ones (e.g. after resuming work). */
+  | { mode: 'range'; start: string; end: string; breakMin: number; extra?: Period[] }
   | { mode: 'off'; note?: string }
   | { mode: 'vacation'; note?: string };
 
@@ -52,6 +62,8 @@ const HHMM = /^(\d{2}:\d{2})?$/;
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const isTime = (v: unknown): v is string => typeof v === 'string' && HHMM.test(v);
+const isPeriod = (v: unknown): v is Period => isObj(v) && isTime(v.start) && isTime(v.end);
 
 function isEntry(v: unknown): v is Entry {
   if (!isObj(v)) return false;
@@ -60,11 +72,10 @@ function isEntry(v: unknown): v is Entry {
       return isNum(v.minutes);
     case 'range':
       return (
-        typeof v.start === 'string' &&
-        HHMM.test(v.start) &&
-        typeof v.end === 'string' &&
-        HHMM.test(v.end) &&
-        isNum(v.breakMin)
+        isTime(v.start) &&
+        isTime(v.end) &&
+        isNum(v.breakMin) &&
+        (v.extra === undefined || (Array.isArray(v.extra) && v.extra.length < MAX_PERIODS && v.extra.every(isPeriod)))
       );
     case 'off':
     case 'vacation':

@@ -127,8 +127,13 @@ describe('tracking hours', () => {
     const wed = screen.getByRole('group', { name: 'Input mode for 2026-10-07' });
     await user.click(within(wed).getByRole('button', { name: 'Start–End' }));
     const row = wed.closest('.day') as HTMLElement;
-    await user.type(within(row).getByLabelText('Start'), '08:00');
-    await user.type(within(row).getByLabelText('End'), '16:00');
+    // Clicking an empty time fills in the current time, so clear it before typing.
+    for (const [label, time] of [['Start', '08:00'], ['End', '16:00']]) {
+      const input = within(row).getByLabelText(label);
+      await user.click(input);
+      await user.clear(input);
+      await user.type(input, time, { skipClick: true });
+    }
 
     expect(within(row).getByText('8:00')).toBeInTheDocument(); // default break is 0
     await waitFor(() =>

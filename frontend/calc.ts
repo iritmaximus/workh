@@ -1,4 +1,4 @@
-import type { Data, Entry, WorkloadPeriod } from '../shared/types';
+import type { Data, Entry, Period, WorkloadPeriod } from '../shared/types';
 
 // ---------- Dates (ISO strings, computed in UTC so DST never shifts a day) ----------
 
@@ -90,12 +90,17 @@ const clockMinutes = (hhmm: string) => {
   return h * 60 + m;
 };
 
-/** Worked minutes for a start/end range; an end before the start means past midnight. */
-export function rangeMinutes(start: string, end: string, breakMin: number): number {
+/** Minutes from start to end; an end before the start means past midnight. Unfinished = 0. */
+function spanMinutes({ start, end }: Period): number {
   if (!start || !end) return 0;
-  let span = clockMinutes(end) - clockMinutes(start);
-  if (span < 0) span += 24 * 60;
-  return Math.max(0, span - breakMin);
+  const span = clockMinutes(end) - clockMinutes(start);
+  return span < 0 ? span + 24 * 60 : span;
+}
+
+/** Worked minutes for a start/end range; an end before the start means past midnight. */
+export function rangeMinutes(start: string, end: string, breakMin: number, extra: Period[] = []): number {
+  const total = [{ start, end }, ...extra].reduce((sum, p) => sum + spanMinutes(p), 0);
+  return Math.max(0, total - breakMin);
 }
 
 // ---------- Targets and balances ----------
@@ -106,7 +111,7 @@ export function dayWorked(entry: Entry | undefined): number {
     case 'total':
       return entry.minutes;
     case 'range':
-      return rangeMinutes(entry.start, entry.end, entry.breakMin);
+      return rangeMinutes(entry.start, entry.end, entry.breakMin, entry.extra);
     case 'off':
     case 'vacation':
       return 0;

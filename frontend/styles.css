@@ -235,6 +235,16 @@ input.note {
 input.break {
   width: 4.5rem;
 }
+.ranges {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+button.add-period,
+button.remove-period {
+  padding: 0.15rem 0.5rem;
+  font-size: 0.85em;
+}
 
 .week-total {
   display: flex;

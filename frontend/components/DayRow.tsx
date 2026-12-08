@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Entry } from '../../shared/types';
+import { MAX_PERIODS, type Entry, type Period } from '../../shared/types';
 import { formatHM } from '../calc';
 import { DurationInput } from './DurationInput';
 
@@ -54,6 +54,84 @@ function BreakInput({ value, onChange }: { value: number; onChange: (minutes: nu
   );
 }
 
+/** "HH:MM" of the local clock, as a time input wants it. */
+function currentTime(now = new Date()): string {
+  return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+}
+
+// Clicking an empty field fills in the current time: entries are usually made as work starts or ends.
+function TimeInput({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  return (
+    <input
+      type="time"
+      aria-label={label}
+      value={value}
+      onClick={() => value === '' && onChange(currentTime())}
+      onChange={(e) => onChange(e.target.value)}
+    />
+  );
+}
+
+type RangeEntry = Extract<Entry, { mode: 'range' }>;
+
+// The first period plus the break on one line, and one line for each later period.
+function RangeInputs({ date, entry, onChange }: { date: string; entry: RangeEntry; onChange: (e: Entry) => void }) {
+  const extra = entry.extra ?? [];
+  // Removing the last extra period drops the field, so the stored entry looks as before.
+  const setExtra = (periods: Period[]) => {
+    const { extra: _, ...rest } = entry;
+    onChange(periods.length ? { ...rest, extra: periods } : rest);
+  };
+  const updateExtra = (i: number, change: Partial<Period>) =>
+    setExtra(extra.map((p, j) => (j === i ? { ...p, ...change } : p)));
+
+  return (
+    <div className="ranges">
+      <span className="range">
+        <TimeInput label="Start" value={entry.start} onChange={(v) => onChange({ ...entry, start: v })} />
+        –
+        <TimeInput label="End" value={entry.end} onChange={(v) => onChange({ ...entry, end: v })} />
+        <label>
+          break
+          <BreakInput value={entry.breakMin} onChange={(breakMin) => onChange({ ...entry, breakMin })} />
+          min
+        </label>
+        {extra.length + 1 < MAX_PERIODS && (
+          <button
+            type="button"
+            className="add-period"
+            aria-label={`Add a period on ${date}`}
+            title="Add another start–end period"
+            onClick={() => setExtra([...extra, { start: '', end: '' }])}
+          >
+            + period
+          </button>
+        )}
+      </span>
+      {extra.map((p, i) => (
+        <span className="range" key={i}>
+          <TimeInput
+            label={`Start of period ${i + 2}`}
+            value={p.start}
+            onChange={(v) => updateExtra(i, { start: v })}
+          />
+          –
+          <TimeInput label={`End of period ${i + 2}`} value={p.end} onChange={(v) => updateExtra(i, { end: v })} />
+          <button
+            type="button"
+            className="remove-period"
+            aria-label={`Remove period ${i + 2}`}
+            title="Remove this period"
+            onClick={() => setExtra(extra.filter((_, j) => j !== i))}
+          >
+            ×
+          </button>
+        </span>
+      ))}
+    </div>
+  );
+}
+
 export function DayRow({ date, entry, worked, target, isToday, onChange }: Props) {
   const mode = entry?.mode ?? 'total';
   const dayName = new Date(`${date}T00:00:00Z`).toLocaleDateString('en-GB', {
@@ -95,28 +173,7 @@ export function DayRow({ date, entry, worked, target, isToday, onChange }: Props
             onChange={(minutes) => onChange(minutes === null ? undefined : { mode: 'total', minutes })}
           />
         )}
-        {entry?.mode === 'range' && (
-          <span className="range">
-            <input
-              type="time"
-              aria-label="Start"
-              value={entry.start}
-              onChange={(e) => onChange({ ...entry, start: e.target.value })}
-            />
-            –
-            <input
-              type="time"
-              aria-label="End"
-              value={entry.end}
-              onChange={(e) => onChange({ ...entry, end: e.target.value })}
-            />
-            <label>
-              break
-              <BreakInput value={entry.breakMin} onChange={(breakMin) => onChange({ ...entry, breakMin })} />
-              min
-            </label>
-          </span>
-        )}
+        {entry?.mode === 'range' && <RangeInputs date={date} entry={entry} onChange={onChange} />}
         {entry?.mode === 'off' && (
           <input
             type="text"
