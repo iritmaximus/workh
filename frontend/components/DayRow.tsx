@@ -74,7 +74,8 @@ function TimeInput({ label, value, onChange }: { label: string; value: string; o
 
 type RangeEntry = Extract<Entry, { mode: 'range' }>;
 
-// The first period plus the break on one line, and one line for each later period.
+// One grid line per period, so the columns and remove buttons line up. The break is taken
+// off the whole day, so it sits below the periods together with the add button.
 function RangeInputs({ date, entry, onChange }: { date: string; entry: RangeEntry; onChange: (e: Entry) => void }) {
   const extra = entry.extra ?? [];
   // Removing the last extra period drops the field, so the stored entry looks as before.
@@ -91,22 +92,6 @@ function RangeInputs({ date, entry, onChange }: { date: string; entry: RangeEntr
         <TimeInput label="Start" value={entry.start} onChange={(v) => onChange({ ...entry, start: v })} />
         –
         <TimeInput label="End" value={entry.end} onChange={(v) => onChange({ ...entry, end: v })} />
-        <label>
-          break
-          <BreakInput value={entry.breakMin} onChange={(breakMin) => onChange({ ...entry, breakMin })} />
-          min
-        </label>
-        {extra.length + 1 < MAX_PERIODS && (
-          <button
-            type="button"
-            className="add-period"
-            aria-label={`Add a period on ${date}`}
-            title="Add another start–end period"
-            onClick={() => setExtra([...extra, { start: '', end: '' }])}
-          >
-            + period
-          </button>
-        )}
       </span>
       {extra.map((p, i) => (
         <span className="range" key={i}>
@@ -128,6 +113,24 @@ function RangeInputs({ date, entry, onChange }: { date: string; entry: RangeEntr
           </button>
         </span>
       ))}
+      <span className="range-footer">
+        <label>
+          break
+          <BreakInput value={entry.breakMin} onChange={(breakMin) => onChange({ ...entry, breakMin })} />
+          min
+        </label>
+        {extra.length + 1 < MAX_PERIODS && (
+          <button
+            type="button"
+            className="add-period"
+            aria-label={`Add a period on ${date}`}
+            title="Add another start–end period"
+            onClick={() => setExtra([...extra, { start: '', end: '' }])}
+          >
+            + period
+          </button>
+        )}
+      </span>
     </div>
   );
 }
