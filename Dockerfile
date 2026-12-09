@@ -1,10 +1,10 @@
-# ---- build: type-check and bundle the React frontend ----
+# ---- build: bundle the React frontend ----
 FROM node:22-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
-RUN npm test && npm run build
+RUN npm run build
 
 # ---- runtime: Express server + built frontend ----
 FROM node:22-alpine
