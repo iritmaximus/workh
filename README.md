@@ -5,6 +5,7 @@ and keep a running balance of extra/minus hours.
 
 - Enter each day as a **total** (`7.15`, `7:15`, `7h15` = 7 h 15 min; `7.5` = 7 h 30 min; 0–24 h) — the default — or as
   **start–end + break**, or mark it **off** (vacation, sick, holiday → no target).
+  A day can have several time inputs (**+ input**), each entered as a total or as start–end.
 - Full-time target defaults to **36 h 15 min/week** (7:15 per weekday).
 - **Workload periods** (Settings) scale the target from a given date, e.g. 50% or 25%.
 - Anyone can **create an account** and **delete it** again under _Account_. Each

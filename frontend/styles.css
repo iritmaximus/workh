@@ -223,36 +223,48 @@ input.note {
 input.break {
   width: 4.5rem;
 }
-/* start – end ×: every period shares the columns, so they line up. */
-.ranges {
+/* mode, fields, ×: every later input shares the columns, so they line up. */
+.time-inputs {
   display: grid;
   grid-template-columns: auto auto auto 1fr;
   align-items: center;
   justify-items: start;
   gap: 0.35rem;
+  /* Fit the day's column: the fields wrap rather than run under the day's figures. */
+  min-width: 0;
 }
-.ranges .range {
+.time-inputs .time-input {
   display: contents;
 }
-/* Each period starts a new line, also after the first one, which has no remove button. */
-.ranges .range > :first-child {
+/* Each input starts a new line, also after the first one, which has no mode or remove button. */
+.time-inputs .time-input > :first-child {
   grid-column: 1;
 }
-.range-footer {
+/* The first input's mode is the day's own toggle, so its fields also take the mode column. */
+.time-inputs .time-fields.first {
+  grid-column: 1 / 3;
+}
+.time-fields {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.time-inputs-footer {
   grid-column: 1 / -1;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 0.35rem 0.75rem;
 }
-.range-footer label {
+.time-inputs-footer label {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
   color: var(--muted);
 }
-button.add-period,
-button.remove-period {
+button.add-input,
+button.remove-input {
   padding: 0.15rem 0.5rem;
   font-size: 0.85em;
 }

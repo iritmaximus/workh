@@ -141,14 +141,14 @@ test.describe('start–end ranges', () => {
     void user;
   });
 
-  test('a later period can be added to the same day, and removed again', async ({ page, user }) => {
+  test('a later start–end input can be added to the same day, and removed again', async ({ page, user }) => {
     await page.goto('/');
     const row = await setRange(page, MONDAY, '08:00', '12:00', '30');
     await expect(row.locator('.day-figures')).toContainText('3:30');
 
-    await row.getByRole('button', { name: `Add a period on ${MONDAY}` }).click();
-    await row.getByLabel('Start of period 2').fill('16:00');
-    await row.getByLabel('End of period 2').fill('18:00');
+    await row.getByRole('button', { name: `Add a time input on ${MONDAY}` }).click();
+    await row.getByLabel('Start of input 2').fill('16:00');
+    await row.getByLabel('End of input 2').fill('18:00');
     await expect(row.locator('.day-figures')).toContainText('5:30');
     await saved(page);
     expect((await fetchData(page.request)).entries[MONDAY]).toEqual({
@@ -156,13 +156,13 @@ test.describe('start–end ranges', () => {
       start: '08:00',
       end: '12:00',
       breakMin: 30,
-      extra: [{ start: '16:00', end: '18:00' }],
+      extra: [{ mode: 'range', start: '16:00', end: '18:00' }],
     });
 
     await page.reload();
-    await expect(dayRow(page, MONDAY).getByLabel('End of period 2')).toHaveValue('18:00');
+    await expect(dayRow(page, MONDAY).getByLabel('End of input 2')).toHaveValue('18:00');
 
-    await dayRow(page, MONDAY).getByRole('button', { name: 'Remove period 2' }).click();
+    await dayRow(page, MONDAY).getByRole('button', { name: 'Remove input 2' }).click();
     await expect(dayRow(page, MONDAY).locator('.day-figures')).toContainText('3:30');
     await saved(page);
     expect((await fetchData(page.request)).entries[MONDAY]).toEqual({
@@ -171,6 +171,48 @@ test.describe('start–end ranges', () => {
       end: '12:00',
       breakMin: 30,
     });
+    void user;
+  });
+
+  test('each time input has its own mode', async ({ page, user }) => {
+    await page.goto('/');
+    const row = dayRow(page, MONDAY);
+    await dayInput(page, MONDAY).fill('3:00');
+    await row.getByRole('button', { name: `Add a time input on ${MONDAY}` }).click();
+    const second = row.getByRole('group', { name: `Mode of input 2 on ${MONDAY}` });
+    await second.getByRole('button', { name: 'Start–End' }).click();
+    await row.getByLabel('Start of input 2').fill('13:00');
+    await row.getByLabel('End of input 2').fill('15:30');
+    await row.getByRole('button', { name: `Add a time input on ${MONDAY}` }).click();
+    await expect(row.getByLabel('Start of input 3')).toBeVisible(); // starts like the input before it
+    await row
+      .getByRole('group', { name: `Mode of input 3 on ${MONDAY}` })
+      .getByRole('button', { name: 'Total' })
+      .click();
+    await row.getByLabel('Hours of input 3').fill('0:45');
+    await expect(row.locator('.day-figures')).toContainText('6:15');
+    await saved(page);
+    expect((await fetchData(page.request)).entries[MONDAY]).toEqual({
+      mode: 'total',
+      minutes: 180,
+      extra: [
+        { mode: 'range', start: '13:00', end: '15:30' },
+        { mode: 'total', minutes: 45 },
+      ],
+    });
+
+    // Switching the first input to start–end keeps the later ones.
+    await row
+      .getByRole('group', { name: `Input mode for ${MONDAY}` })
+      .getByRole('button', { name: 'Start–End' })
+      .click();
+    await row.getByLabel('Start', { exact: true }).fill('08:00');
+    await row.getByLabel('End', { exact: true }).fill('12:00');
+    await expect(row.locator('.day-figures')).toContainText('7:15');
+
+    await page.reload();
+    await expect(dayRow(page, MONDAY).getByLabel('Hours of input 3')).toHaveValue('0:45');
+    await expect(dayRow(page, MONDAY).locator('.day-figures')).toContainText('7:15');
     void user;
   });
 
@@ -184,9 +226,9 @@ test.describe('start–end ranges', () => {
     await row.getByLabel('End').click();
     await expect(row.getByLabel('End')).toHaveValue('12:00'); // the frozen clock
 
-    await row.getByRole('button', { name: `Add a period on ${MONDAY}` }).click();
-    await row.getByLabel('Start of period 2').click();
-    await expect(row.getByLabel('Start of period 2')).toHaveValue('12:00');
+    await row.getByRole('button', { name: `Add a time input on ${MONDAY}` }).click();
+    await row.getByLabel('Start of input 2').click();
+    await expect(row.getByLabel('Start of input 2')).toHaveValue('12:00');
     void user;
   });
 

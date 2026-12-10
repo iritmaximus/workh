@@ -18,19 +18,37 @@ export interface WorkloadPeriod {
   percent: number;
 }
 
-/** One start–end period of a day; "" while not filled in yet. */
+/**
+ * One start–end period of a day; "" while not filled in yet. Data saved before time inputs
+ * had a mode of their own has no `mode`: such a period is a start–end one too.
+ */
 export interface Period {
+  mode?: 'range';
   start: string;
   end: string;
 }
 
-/** Most periods one day may have, the first (start/end) included. */
+/** A time input given as a total; null while not filled in yet. */
+export interface TotalPart {
+  mode: 'total';
+  minutes: number | null;
+}
+
+/** A later time input of a day, each with its own mode. */
+export type Part = Period | TotalPart;
+
+/** Most time inputs one day may have, the first one included. */
 export const MAX_PERIODS = 10;
 
+/**
+ * For 'total' and 'range' the entry itself is the day's first time input; `extra` holds any
+ * later ones (e.g. after resuming work), each entered as a total or as start–end.
+ * The break belongs to the first input and only exists when that one is start–end.
+ */
 export type Entry =
-  | { mode: 'total'; minutes: number }
-  /** start/end is the first period; `extra` holds any later ones (e.g. after resuming work). */
-  | { mode: 'range'; start: string; end: string; breakMin: number; extra?: Period[] }
+  /** `minutes` is null only while later inputs exist and the first one is empty. */
+  | { mode: 'total'; minutes: number | null; extra?: Part[] }
+  | { mode: 'range'; start: string; end: string; breakMin: number; extra?: Part[] }
   | { mode: 'off'; note?: string }
   | { mode: 'vacation'; note?: string };
 
@@ -63,20 +81,20 @@ const HHMM = /^(\d{2}:\d{2})?$/;
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isTime = (v: unknown): v is string => typeof v === 'string' && HHMM.test(v);
-const isPeriod = (v: unknown): v is Period => isObj(v) && isTime(v.start) && isTime(v.end);
+const isPart = (v: unknown): v is Part =>
+  isObj(v) &&
+  (v.mode === 'total'
+    ? v.minutes === null || isNum(v.minutes)
+    : (v.mode === undefined || v.mode === 'range') && isTime(v.start) && isTime(v.end));
+const isExtra = (v: unknown) => v === undefined || (Array.isArray(v) && v.length < MAX_PERIODS && v.every(isPart));
 
 function isEntry(v: unknown): v is Entry {
   if (!isObj(v)) return false;
   switch (v.mode) {
     case 'total':
-      return isNum(v.minutes);
+      return (v.minutes === null || isNum(v.minutes)) && isExtra(v.extra);
     case 'range':
-      return (
-        isTime(v.start) &&
-        isTime(v.end) &&
-        isNum(v.breakMin) &&
-        (v.extra === undefined || (Array.isArray(v.extra) && v.extra.length < MAX_PERIODS && v.extra.every(isPeriod)))
-      );
+      return isTime(v.start) && isTime(v.end) && isNum(v.breakMin) && isExtra(v.extra);
     case 'off':
     case 'vacation':
       return v.note === undefined || typeof v.note === 'string';

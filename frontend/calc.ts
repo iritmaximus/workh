@@ -1,4 +1,4 @@
-import type { Data, Entry, Period, WorkloadPeriod } from '../shared/types';
+import type { Data, Entry, Part, Period, WorkloadPeriod } from '../shared/types';
 
 // ---------- Dates (ISO strings, computed in UTC so DST never shifts a day) ----------
 
@@ -97,10 +97,17 @@ function spanMinutes({ start, end }: Period): number {
   return span < 0 ? span + 24 * 60 : span;
 }
 
-/** Worked minutes for a start/end range; an end before the start means past midnight. */
-export function rangeMinutes(start: string, end: string, breakMin: number, extra: Period[] = []): number {
-  const total = [{ start, end }, ...extra].reduce((sum, p) => sum + spanMinutes(p), 0);
-  return Math.max(0, total - breakMin);
+/** Minutes of one later time input. Unfinished = 0. */
+const partMinutes = (p: Part): number => (p.mode === 'total' ? (p.minutes ?? 0) : spanMinutes(p));
+
+const partsMinutes = (parts: Part[]) => parts.reduce((sum, p) => sum + partMinutes(p), 0);
+
+/**
+ * Worked minutes for a start/end range plus any later time inputs, less the break;
+ * an end before the start means past midnight.
+ */
+export function rangeMinutes(start: string, end: string, breakMin: number, extra: Part[] = []): number {
+  return Math.max(0, spanMinutes({ start, end }) + partsMinutes(extra) - breakMin);
 }
 
 // ---------- Targets and balances ----------
@@ -109,7 +116,7 @@ export function dayWorked(entry: Entry | undefined): number {
   if (!entry) return 0;
   switch (entry.mode) {
     case 'total':
-      return entry.minutes;
+      return (entry.minutes ?? 0) + partsMinutes(entry.extra ?? []);
     case 'range':
       return rangeMinutes(entry.start, entry.end, entry.breakMin, entry.extra);
     case 'off':

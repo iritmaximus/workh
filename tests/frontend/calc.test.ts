@@ -101,6 +101,17 @@ describe('rangeMinutes', () => {
       }),
     ).toBe(330);
   });
+
+  it('adds up later inputs of either mode', () => {
+    const extra = [
+      { mode: 'range' as const, start: '13:00', end: '15:30' },
+      { mode: 'total' as const, minutes: 45 },
+      { mode: 'total' as const, minutes: null },
+    ];
+    expect(dayWorked({ mode: 'total', minutes: 180, extra })).toBe(375);
+    expect(dayWorked({ mode: 'total', minutes: null, extra })).toBe(195);
+    expect(dayWorked({ mode: 'range', start: '08:00', end: '12:00', breakMin: 30, extra })).toBe(405);
+  });
 });
 
 describe('targets', () => {
