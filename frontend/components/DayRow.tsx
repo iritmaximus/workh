@@ -127,8 +127,9 @@ function TimeInput({ label, value, onChange }: { label: string; value: string; o
 
 const HOURS_MAX = 24 * 60;
 
-// One grid line per time input, so the fields and remove buttons line up. The break is taken
-// off the whole day, so it sits below the inputs together with the add button.
+// One line of the day's grid per time input, so the mode toggles, fields and remove buttons
+// line up; the first input's toggle is the day's own. The break is taken off the whole day,
+// so it sits below the inputs together with the add button.
 function TimeInputs({
   date,
   entry,
@@ -147,7 +148,7 @@ function TimeInputs({
   return (
     <div className="time-inputs">
       <span className="time-input">
-        <span className="time-fields first">
+        <span className="time-fields">
           {first.mode === 'total' ? (
             <DurationInput
               value={first.minutes}
@@ -254,14 +255,14 @@ export function DayRow({ date, entry, worked, target, isToday, onChange }: Props
     >
       <div className="day-name">{dayName}</div>
 
-      <ModeToggle
-        label={`Input mode for ${date}`}
-        modes={MODES}
-        mode={mode}
-        onChange={(m) => onChange(switchMode(m, entry))}
-      />
-
+      {/* The day's mode toggle shares a grid with any later inputs, so their toggles line up under it. */}
       <div className="day-input">
+        <ModeToggle
+          label={`Input mode for ${date}`}
+          modes={MODES}
+          mode={mode}
+          onChange={(m) => onChange(switchMode(m, entry))}
+        />
         {(mode === 'total' || mode === 'range') && (
           <TimeInputs date={date} entry={entry as TimedEntry | undefined} onChange={onChange} />
         )}
