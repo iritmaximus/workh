@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { MAX_PERIODS, type Entry, type Part } from '../../shared/types';
+import { MAX_PERIODS, type Entry, type Part, type Period } from '../../shared/types';
 import { formatHM } from '../calc';
 import { DurationInput } from './DurationInput';
 
@@ -113,11 +113,22 @@ function currentTime(now = new Date()): string {
 }
 
 // Clicking an empty field fills in the current time: entries are usually made as work starts or ends.
-function TimeInput({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+function TimeInput({
+  label,
+  value,
+  onChange,
+  className,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  className?: string;
+}) {
   return (
     <input
       type="time"
       aria-label={label}
+      className={className}
       value={value}
       onClick={() => value === '' && onChange(currentTime())}
       onChange={(e) => onChange(e.target.value)}
@@ -126,6 +137,9 @@ function TimeInput({ label, value, onChange }: { label: string; value: string; o
 }
 
 const HOURS_MAX = 24 * 60;
+
+/** A period that has started but not ended yet (work still going on) gets a light highlight. */
+const openClass = (p: Period) => (p.start && !p.end ? 'open' : undefined);
 
 // One line of the day's grid per time input, so the mode toggles, fields and remove buttons
 // line up; the first input's toggle is the day's own. The break is taken off the whole day,
@@ -160,9 +174,19 @@ function TimeInputs({
             />
           ) : (
             <>
-              <TimeInput label="Start" value={first.start} onChange={(v) => set({ ...first, start: v })} />
+              <TimeInput
+                label="Start"
+                value={first.start}
+                className={openClass(first)}
+                onChange={(v) => set({ ...first, start: v })}
+              />
               –
-              <TimeInput label="End" value={first.end} onChange={(v) => set({ ...first, end: v })} />
+              <TimeInput
+                label="End"
+                value={first.end}
+                className={openClass(first)}
+                onChange={(v) => set({ ...first, end: v })}
+              />
             </>
           )}
         </span>
@@ -192,10 +216,16 @@ function TimeInputs({
                   <TimeInput
                     label={`Start of input ${n}`}
                     value={p.start}
+                    className={openClass(p)}
                     onChange={(v) => setPart(i, { ...p, start: v })}
                   />
                   –
-                  <TimeInput label={`End of input ${n}`} value={p.end} onChange={(v) => setPart(i, { ...p, end: v })} />
+                  <TimeInput
+                    label={`End of input ${n}`}
+                    value={p.end}
+                    className={openClass(p)}
+                    onChange={(v) => setPart(i, { ...p, end: v })}
+                  />
                 </>
               )}
             </span>
@@ -255,41 +285,44 @@ export function DayRow({ date, entry, worked, target, isToday, onChange }: Props
     >
       <div className="day-name">{dayName}</div>
 
-      {/* The day's mode toggle shares a grid with any later inputs, so their toggles line up under it. */}
-      <div className="day-input">
-        <ModeToggle
-          label={`Input mode for ${date}`}
-          modes={MODES}
-          mode={mode}
-          onChange={(m) => onChange(switchMode(m, entry))}
-        />
-        {(mode === 'total' || mode === 'range') && (
-          <TimeInputs date={date} entry={entry as TimedEntry | undefined} onChange={onChange} />
-        )}
-        {entry?.mode === 'off' && (
-          <input
-            type="text"
-            className="note"
-            placeholder="Sick, holiday…"
-            value={entry.note ?? ''}
-            onChange={(e) => onChange({ mode: 'off', note: e.target.value })}
+      {/* The inputs and their figures wrap below the name together when they don't fit beside it. */}
+      <div className="day-main">
+        {/* The day's mode toggle shares a grid with any later inputs, so their toggles line up under it. */}
+        <div className="day-input">
+          <ModeToggle
+            label={`Input mode for ${date}`}
+            modes={MODES}
+            mode={mode}
+            onChange={(m) => onChange(switchMode(m, entry))}
           />
-        )}
-        {entry?.mode === 'vacation' && (
-          <input
-            type="text"
-            className="note"
-            placeholder="Note (optional)"
-            aria-label={`Vacation note for ${date}`}
-            value={entry.note ?? ''}
-            onChange={(e) => onChange({ mode: 'vacation', note: e.target.value })}
-          />
-        )}
-      </div>
+          {(mode === 'total' || mode === 'range') && (
+            <TimeInputs date={date} entry={entry as TimedEntry | undefined} onChange={onChange} />
+          )}
+          {entry?.mode === 'off' && (
+            <input
+              type="text"
+              className="note"
+              placeholder="Sick, holiday…"
+              value={entry.note ?? ''}
+              onChange={(e) => onChange({ mode: 'off', note: e.target.value })}
+            />
+          )}
+          {entry?.mode === 'vacation' && (
+            <input
+              type="text"
+              className="note"
+              placeholder="Note (optional)"
+              aria-label={`Vacation note for ${date}`}
+              value={entry.note ?? ''}
+              onChange={(e) => onChange({ mode: 'vacation', note: e.target.value })}
+            />
+          )}
+        </div>
 
-      <div className="day-figures">
-        <span className="num">{formatHM(worked)}</span>
-        <span className="muted"> / {formatHM(target)}</span>
+        <div className="day-figures">
+          <span className="num">{formatHM(worked)}</span>
+          <span className="muted"> / {formatHM(target)}</span>
+        </div>
       </div>
     </div>
   );
